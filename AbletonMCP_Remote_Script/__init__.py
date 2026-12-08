@@ -40,7 +40,7 @@ EXPECTED_COMMAND_ERRORS = (ValueError, IndexError)
 
 # Bumped whenever the TCP command surface changes; the MCP server compares
 # this to EXPECTED_REMOTE_SCRIPT_VERSION.
-SCRIPT_VERSION = "1.10.0"
+SCRIPT_VERSION = "1.10.1"
 PROTOCOL_VERSION = 1
 
 SCRIPT_CAPABILITIES = [
@@ -121,6 +121,8 @@ MAX_PENDING_COMMANDS = 64
 MAX_COMMANDS_PER_TICK = 8
 COMMAND_TIMEOUT = 10.0
 LONG_COMMAND_TIMEOUT = 60.0
+# Audio-to-MIDI conversion finishes asynchronously; stay under LONG_COMMAND_TIMEOUT.
+CONVERSION_WAIT_SECONDS = 45.0
 _command_clock = getattr(time, "monotonic", time.time)
 
 
@@ -1441,13 +1443,24 @@ class AbletonMCP(ControlSurface):
             raise ValueError("Clip cannot be converted to MIDI")
         before = list(self._song.tracks)
         conversions.audio_to_midi_clip(self._song, clip, conversion_type)
-        after = list(self._song.tracks)
-        new_index = next((i for i, t in enumerate(after)
-                          if not any(same_live_object(t, old) for old in before)), None)
-        result = {"kind": kind, "new_track_index": new_index}
-        if new_index is not None:
-            result["new_track_name"] = str(getattr(after[new_index], "name", ""))
-        return result
+        # Live runs the conversion asynchronously: the new track appears a second
+        # or two after the call returns. Wait for it across display ticks.
+        deadline = _command_clock() + CONVERSION_WAIT_SECONDS
+
+        def step():
+            after = list(self._song.tracks)
+            new_index = next((i for i, t in enumerate(after)
+                              if not any(same_live_object(t, old) for old in before)), None)
+            if new_index is not None:
+                return {"kind": kind, "new_track_index": new_index,
+                        "new_track_name": str(getattr(after[new_index], "name", ""))}
+            if _command_clock() < deadline:
+                return _WAIT_FOR_TICK
+            return {"kind": kind, "new_track_index": None, "pending": True,
+                    "message": "Conversion started, but the new track did not appear within "
+                               "{0:g} s. Re-read the set before retrying to avoid a duplicate "
+                               "track.".format(CONVERSION_WAIT_SECONDS)}
+        return DeferredOperation(step, max_ticks=100000)
 
     def _bounded_native_notes(self, clip):
         method = getattr(clip, "get_all_notes_extended", None)
