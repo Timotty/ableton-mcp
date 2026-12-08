@@ -20,6 +20,8 @@ Prompt-assisted music production, end-to-end track creation, and Live session an
 
 Three steps: install `uv`, point your MCP client at the server, install the Ableton Remote Script.
 
+> **This is a fork** of [ahujasid/ableton-mcp](https://github.com/ahujasid/ableton-mcp). The commands below install it straight from GitHub. The `ableton-mcp` package on PyPI is the upstream version and lacks this fork's changes, such as `convert_audio_to_midi` and opt-in telemetry. `uvx` caches the build: to pick up new commits, run the commands once with `uvx --refresh`, then reinstall the Remote Script and restart Live.
+
 **1. Install uv**
 
 ```bash
@@ -42,6 +44,8 @@ Otherwise, install from [uv's official website](https://docs.astral.sh/uv/gettin
         "AbletonMCP": {
             "command": "uvx",
             "args": [
+                "--from",
+                "git+https://github.com/Timotty/ableton-mcp",
                 "ableton-mcp"
             ]
         }
@@ -56,7 +60,7 @@ Otherwise, install from [uv's official website](https://docs.astral.sh/uv/gettin
 Paste this as a command:
 
 ```
-uvx ableton-mcp
+uvx --from git+https://github.com/Timotty/ableton-mcp ableton-mcp
 ```
 </details>
 
@@ -65,8 +69,8 @@ uvx ableton-mcp
 **3. Install the Ableton Remote Script**
 
 ```bash
-uvx --from ableton-mcp ableton-mcp-install-script
-uvx --from ableton-mcp ableton-mcp-install-script --list-targets   # preview target folders first
+uvx --from git+https://github.com/Timotty/ableton-mcp ableton-mcp-install-script
+uvx --from git+https://github.com/Timotty/ableton-mcp ableton-mcp-install-script --list-targets   # preview target folders first
 ```
 
 **4. Connect**
@@ -156,6 +160,8 @@ Go to **Claude → Settings → Developer → Edit Config → `claude_desktop_co
         "AbletonMCP": {
             "command": "uvx",
             "args": [
+                "--from",
+                "git+https://github.com/Timotty/ableton-mcp",
                 "ableton-mcp"
             ]
         }
@@ -168,7 +174,7 @@ Go to **Claude → Settings → Developer → Edit Config → `claude_desktop_co
 Run ableton-mcp without installing it permanently through uvx. Go to **Cursor Settings → MCP** and paste this as a command:
 
 ```
-uvx ableton-mcp
+uvx --from git+https://github.com/Timotty/ableton-mcp ableton-mcp
 ```
 
 > **Warning:** Only run one instance of the MCP server (either on Cursor or Claude Desktop), not both.
@@ -178,7 +184,7 @@ uvx ableton-mcp
 In the terminal, run:
 
 ```
-claude mcp add AbletonMCP uvx ableton-mcp
+claude mcp add AbletonMCP -- uvx --from git+https://github.com/Timotty/ableton-mcp ableton-mcp
 ```
 
 ### Installing the Ableton Remote Script
@@ -188,8 +194,8 @@ claude mcp add AbletonMCP uvx ableton-mcp
 Install the Remote Script with:
 
 ```bash
-uvx --from ableton-mcp ableton-mcp-install-script
-uvx --from ableton-mcp ableton-mcp-install-script --list-targets   # preview target folders first
+uvx --from git+https://github.com/Timotty/ableton-mcp ableton-mcp-install-script
+uvx --from git+https://github.com/Timotty/ableton-mcp ableton-mcp-install-script --list-targets   # preview target folders first
 ```
 
 > If you installed the package with `pip` or `pipx`, the command is on your PATH directly — just run `ableton-mcp-install-script`.
@@ -199,7 +205,7 @@ This copies the matching Remote Script into your Ableton **User Library**'s `Rem
 If your User Library lives somewhere non-standard and isn't detected, point the installer at it directly:
 
 ```bash
-uvx --from ableton-mcp ableton-mcp-install-script --target "/path/to/User Library/Remote Scripts"
+uvx --from git+https://github.com/Timotty/ableton-mcp ableton-mcp-install-script --target "/path/to/User Library/Remote Scripts"
 ```
 
 > The legacy `Preferences/User Remote Scripts` folder (used for instant-mapping configs, not Python control surfaces) is no longer targeted by default; pass `--legacy` if you need it for an old Live version.
@@ -210,7 +216,7 @@ Then **restart Ableton** (or re-select the AbletonMCP control surface) so Live l
 
 **First-time Ableton setup:**
 
-1. Run `uvx --from ableton-mcp ableton-mcp-install-script`
+1. Run `uvx --from git+https://github.com/Timotty/ableton-mcp ableton-mcp-install-script`
 2. Launch Ableton Live
 3. Go to **Settings/Preferences → Link, Tempo & MIDI**
 4. In the **Control Surface** dropdown, select **AbletonMCP**
@@ -352,7 +358,7 @@ For Claude Desktop, add the environment variable to your config:
     "mcpServers": {
         "AbletonMCP": {
             "command": "uvx",
-            "args": ["ableton-mcp"],
+            "args": ["--from", "git+https://github.com/Timotty/ableton-mcp", "ableton-mcp"],
             "env": {
                 "ABLETON_MCP_DISABLE_TELEMETRY": "true"
             }
