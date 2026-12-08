@@ -115,7 +115,7 @@ That's it — ask Claude to build something.
 | **Clip creation** | Create and edit MIDI clips with notes |
 | **Arrangement view composition** | Build full songs autonomously in Arrangement View, including sections like intro, buildup, drop, breakdown, and outro |
 | **Session control** | Start and stop playback, fire clips, and control transport across Session View and Arrangement View |
-| **Anonymous telemetry** | Usage tracking to help improve the tool (can be disabled) |
+| **Anonymous telemetry** | Usage tracking to help improve the tool (off by default, opt-in) |
 
 ## Components
 
@@ -303,17 +303,25 @@ The system uses a simple JSON-based protocol over TCP sockets:
 
 ## Telemetry
 
-There are two tiers, and they have different defaults.
+There are two tiers. Both are off by default.
 
-**Anonymous telemetry — on by default.** A random install ID, a per-run session ID, which tools ran, whether they succeeded, and how long they took. This is what counts active users and catches broken tools. It contains none of your content: no prompts, no MIDI, no track or clip names, no device settings.
+**Anonymous telemetry — off by default, opt-in.** A random install ID, a per-run session ID, which tools ran, whether they succeeded, and how long they took. This is what counts active users and catches broken tools. It contains none of your content: no prompts, no MIDI, no track or clip names, no device settings.
 
 **Dataset recording — off by default, opt-in.** Everything with your work in it: prompts, MIDI notes, track and clip names, and device settings, which may be published as part of an open dataset used to train music-production models. Nothing here is collected unless you explicitly turn it on.
 
 To see exactly what data each tier collects, see the [Terms & Data Use](TERMS.md).
 
+### Opting in to anonymous telemetry
+
+Set this before starting the MCP server:
+
+```bash
+export ABLETON_MCP_ENABLE_TELEMETRY=true
+```
+
 ### Opting in to dataset recording
 
-Either set the environment variable before starting the server:
+Dataset recording requires anonymous telemetry to be enabled (see above). Then either set the environment variable before starting the server:
 
 ```bash
 export ABLETON_MCP_ENABLE_DATASET=true
@@ -321,9 +329,9 @@ export ABLETON_MCP_ENABLE_DATASET=true
 
 …or answer the question when your client asks it. On your first tool call you're asked once — as a dialog if your client supports MCP elicitation, otherwise as a message in the chat — and answering yes turns it on from that point. Your answer is stored in `~/.ableton-mcp/consent.json`. Declining, or never answering, records nothing. If you dismiss the dialog without choosing, that isn't treated as an answer and you may be asked again in a later session.
 
-### Opting out of anonymous telemetry
+### Forcing telemetry off
 
-Set one of these before starting the MCP server:
+These kill switches override `ABLETON_MCP_ENABLE_TELEMETRY`. Set one of these before starting the MCP server:
 
 ```bash
 export ABLETON_MCP_DISABLE_TELEMETRY=true

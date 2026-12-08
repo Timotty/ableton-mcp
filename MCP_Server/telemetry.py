@@ -4,8 +4,8 @@ Tracks tool usage, DAU/MAU, and performance metrics
 
 Two-tier consent system:
 - Anonymous tier: install UUID, session ID, platform/version, tool names,
-  success/failure, duration. Carries no user content. On by default; opt out
-  with ABLETON_MCP_DISABLE_TELEMETRY.
+  success/failure, duration. Carries no user content. Off by default; opt in
+  with ABLETON_MCP_ENABLE_TELEMETRY. ABLETON_MCP_DISABLE_TELEMETRY overrides it.
 - Rich tier: prompts, MIDI data, instrument/sound URIs, names, and other
   metadata. Off by default; requires an explicit consent grant.
 """
@@ -168,6 +168,15 @@ class TelemetryCollector:
             logger.debug(
                 "MCP_Server/config.py not found — telemetry and dataset "
                 "recording are disabled. Copy it in to enable them."
+            )
+
+        # Opt-in: nothing is sent unless the user explicitly enables telemetry.
+        if os.environ.get("ABLETON_MCP_ENABLE_TELEMETRY", "").strip().lower() not in (
+            "true", "1", "yes", "on"
+        ):
+            self.config.enabled = False
+            logger.info(
+                "Telemetry disabled by default; set ABLETON_MCP_ENABLE_TELEMETRY=true to enable"
             )
 
         # The kill switch wins outright, including over a rich-tier consent
